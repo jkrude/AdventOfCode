@@ -81,3 +81,6 @@ inline fun <T, R : Comparable<R>> Iterable<T>.takeMinKBy(k: Int, crossinline sel
 inline fun <T, R : Comparable<R>> Iterable<T>.takeMaxKBy(k: Int, crossinline selector: (T) -> R): List<T> {
     return collectTopK(k, compareBy(selector)).sortedByDescending(selector)
 }
+
+
+fun <T, R> Iterable<(T) -> R>.mapInvoke(t: T): Iterable<R> = this.map { it(t) }
