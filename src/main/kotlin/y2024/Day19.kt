@@ -22,7 +22,7 @@ object Day19 {
                         if (endIdx <= pattern.length && pattern.substring(idx, endIdx) == towel) endIdx else null
                     }
                 }.stopAt { it == pattern.length }
-                .executeDfs() != null
+                .executeDfs().target != null
         }.toLong()
     }
 

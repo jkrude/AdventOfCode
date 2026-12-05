@@ -59,8 +59,7 @@ object Day15 {
          */
 
         var encounteredWall = false
-        val positions: MutableList<Point2D> = mutableListOf()
-        Search.SearchBuilder(listOf(immediateNext))
+        val positions = Search.SearchBuilder(listOf(immediateNext))
             .neighbors { position: Point2D ->
                 when (this[position]) {
                     '[' -> listOf(
@@ -77,8 +76,8 @@ object Day15 {
                     else -> emptyList()
                 }
             }
-            .onEachVisit { if (this[it] == '[' || this[it] == ']') positions.add(it) }
-            .executeBfs()
+            .executeBfs().visited
+            .filter { this[it] == '[' || this[it] == ']' }
         return if (encounteredWall) null else positions
     }
 

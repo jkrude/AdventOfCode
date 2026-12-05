@@ -14,15 +14,13 @@ object Day12 {
 
         for (ij in grid.indices2d()) {
             if (regions.any { ij in it }) continue
-            val newRegion = mutableSetOf<Idx2D>()
-            Search.startingFrom(ij)
+            val newRegion = Search.startingFrom(ij)
                 .neighbors {
                     it.neighbours()
                         .filter { n -> grid.containsIndex(n) }
                         .filter { n -> grid[n] == grid[ij] }
                 }
-                .onEachVisit(newRegion::add)
-                .executeBfs()
+                .executeBfs().visited
             regions.add(newRegion)
         }
         return regions

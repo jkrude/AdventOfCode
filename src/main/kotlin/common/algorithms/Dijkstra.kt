@@ -76,12 +76,10 @@ object Dijkstra {
             }
         }
         if (targetVertices.isEmpty()) return null
-        val optimalVertices = mutableSetOf<Vertex>()
         // Go back from the targets and collect all optimal predecessors.
-        Search.SearchBuilder(targetVertices)
+        val optimalVertices = Search.SearchBuilder(targetVertices)
             .neighbors { allBestPredecessors[it] ?: emptyList() }
-            .onEachVisit { optimalVertices.add(it) }
-            .executeBfs()
+            .executeBfs().visited
         return optimalVertices to distances
     }
 

@@ -4,6 +4,12 @@ import java.util.*
 
 data class Stepped<T>(val value: T, val step: Int)
 
+/**
+ * @property visited every node visited at least once, in visit order (BFS: by distance from the start, DFS: in DFS order).
+ * @property target the first visited node matching the `stopAt` predicate, or null if the search was exhaustive.
+ */
+data class SearchResult<V>(val visited: Set<V>, val target: V?)
+
 object Search {
 
     class SearchBuilder<V>(private val starts: Iterable<V>) {
@@ -87,12 +93,12 @@ object Search {
                 add = Deque<V>::addFirst,
                 isTarget = target,
                 callOnEachVisited = visitor
-            ) ?: return null
+            ).target ?: return null
             return reconstruct(target, parents)
 
         }
 
-        private fun start(addTo: Deque<V>.(V) -> Unit): V? {
+        private fun start(addTo: Deque<V>.(V) -> Unit): SearchResult<V> {
             if (!this::target.isInitialized) {
                 target = { false }
             }
@@ -121,7 +127,7 @@ object Search {
         isTarget: (node: Vertex) -> Boolean = { _ -> false },
         callOnEachVisited: (Vertex) -> Unit = {},
         revisitNodes: Boolean = false
-    ): Vertex? {
+    ): SearchResult<Vertex> {
         val visited = mutableSetOf<Vertex>()
         val queue: Deque<Vertex> = ArrayDeque()
 
@@ -131,17 +137,17 @@ object Search {
             if (!revisitNodes && visited.contains(currentNode)) {
                 continue
             }
-            if (!revisitNodes) visited.add(currentNode)
+            visited.add(currentNode)
 
             callOnEachVisited(currentNode)
 
-            if (isTarget(currentNode)) return currentNode
+            if (isTarget(currentNode)) return SearchResult(visited, currentNode)
 
             neighbours(currentNode).forEach { node ->
                 add(queue, node)
             }
         }
-        return null
+        return SearchResult(visited, null)
     }
 
     private fun <T> reconstruct(last: T, parents: Map<T, T?>): MutableList<T> {

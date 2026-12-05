@@ -60,7 +60,7 @@ object Day18 {
 
             val path = Search.startingFrom(cube).neighbors { it.adjacentSides().filter { n -> n !in cubes } }
                 .stopAt(::isOutSide)
-                .executeBfs()
+                .executeBfs().target
             return (path != null).andCacheFor(cube)
         }
         return cubes.sumOf { cube ->

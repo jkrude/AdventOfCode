@@ -49,27 +49,24 @@ object Day5 {
 
     fun partOne(input: String): Long {
         val available = parse(input)
-        val seen = mutableSetOf<Int>()
-        Search.startingFrom(Microwave() to 0)
+        val seen = Search.startingFrom(Microwave() to 0)
             .neighbors { (m, step) ->
                 if (step == 3) emptyList()
                 else available.mapInvoke(m).map { it to (step + 1) }
-            }.onEachVisit { (microwave, _) ->
-                seen.add(microwave.displayed)
-            }.executeBfs()
+            }.executeBfs().visited
+            .map { (microwave, _) -> microwave.displayed }
+            .toSet()
 
         return seen.sum().toLong()
     }
 
     fun partTwo(input: String): Long {
         val available = parse(input)
-        val seen = mutableSetOf<Int>()
-        Search.startingFrom(Microwave())
+        val seen = Search.startingFrom(Microwave())
             .neighbors { m ->
                 available.mapInvoke(m).filter { it.displayed < 10_000 }
-            }.onEachVisit { microwave ->
-                seen.add(microwave.displayed)
-            }.executeBfs()
+            }.executeBfs().visited
+            .map { it.displayed }
 
         return seen.sum().toLong()
     }

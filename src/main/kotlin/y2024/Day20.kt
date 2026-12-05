@@ -35,18 +35,15 @@ object Day20 {
     private fun buildRaceTrackWithDistances(input: String): RaceTrack {
         val raceTrack: List2D<Char> = input.lines().map { it.toList() }
         val endPoint = raceTrack.indices2d().find { raceTrack[it] == 'E' }!!
-        val distanceToEnd: MutableMap<Idx2D, Int> = mutableMapOf(endPoint to 0)
-
-
         // Assign each cell the distance to the goal
-        Search.SearchBuilder(listOf(IdxWithDistance(endPoint, 0)))
+        val distanceToEnd = Search.SearchBuilder(listOf(IdxWithDistance(endPoint, 0)))
             .neighbors { (idx2d, distance) ->
                 idx2d.neighbours()
                     .filter { n -> raceTrack.getOrNull(n) in validSet }
                     .map { n -> IdxWithDistance(n, (distance + 1)) }
             }
-            .onEachVisit { (idx2d, distance) -> distanceToEnd[idx2d] = distance }
-            .executeDfs()
+            .executeDfs().visited
+            .associate { (idx2d, distance) -> idx2d to distance }
         return RaceTrack(raceTrack, distanceToEnd)
     }
 
