@@ -76,8 +76,10 @@ object Search {
             require(this::target.isInitialized, { "In order to build a trace a target predicate is required." })
             val parents: MutableMap<V, V?> = mutableMapOf()
             starts.forEach { parents[it] = null }
+            val neighbors = neighborsOf
+            // Only the first discovery may set a parent; later ones could point back into the subtree and form a cycle
             val addWithNeighbor: (V) -> Iterable<V> = {
-                neighborsOf(it).onEach { n -> parents[n] = it }
+                neighbors(it).onEach { n -> if (n !in parents) parents[n] = it }
             }
             val target = genericSearch(
                 this.starts,
