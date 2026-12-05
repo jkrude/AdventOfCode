@@ -2,21 +2,30 @@ package common.algorithms
 
 import java.util.*
 
+data class Stepped<T>(val value: T, val step: Int)
+
 object Search {
 
     class SearchBuilder<V>(private val starts: Iterable<V>) {
 
-        private lateinit var neighborsOf: (V) -> Iterable<V>
+        private lateinit var baseNeighbors: (V) -> Iterable<V>
+        private val neighborTransforms = mutableListOf<(V, Iterable<V>) -> Iterable<V>>()
+        private val neighborsOf: (V) -> Iterable<V>
+            get() {
+                return { v -> neighborTransforms.fold(this.baseNeighbors(v)) { ns, t -> t(v, ns) } }
+            }
+
         private lateinit var target: (V) -> Boolean
         private var visitor: (V) -> Unit = {}
         private var revisitNodes: Boolean = false
+
         fun neighbors(supplier: (V) -> Iterable<V>): SearchBuilder<V> {
-            this.neighborsOf = supplier
+            this.baseNeighbors = supplier
             return this
         }
 
         fun neighbors(map: Map<V, Iterable<V>>): SearchBuilder<V> {
-            this.neighborsOf = { map[it] ?: emptyList() }
+            this.baseNeighbors = { map[it] ?: emptyList() }
             return this
         }
 
@@ -35,19 +44,41 @@ object Search {
             return this
         }
 
+        fun withSteps(initialStep: Int = 0): SearchBuilder<Stepped<V>> {
+            // `step` is part of the equals check so Stepped(v,0) and Stepped(v,1) is not a revisit
+            val builder = SearchBuilder(
+                this.starts.map { Stepped(it, initialStep) }
+            )
+
+            if (this::target.isInitialized) {
+                builder.stopAt { this.target(it.value) }
+            }
+            builder.onEachVisit { (v, _) -> this.visitor(v) }
+            if (this::baseNeighbors.isInitialized) {
+                builder.neighbors { (v, step) ->
+                    this.neighborsOf(v).map { Stepped(it, (step + 1)) }
+                }
+            }
+            if (this.revisitNodes) builder.allowRevisit()
+            return builder
+        }
+
+        fun mapNeighbors(transform: (node: V, neighbors: Iterable<V>) -> Iterable<V>): SearchBuilder<V> {
+            neighborTransforms += transform
+            return this
+        }
+
         fun executeDfs() = start(Deque<V>::addFirst)
 
         fun executeBfs() = start(Deque<V>::addLast)
 
         fun dFSWithTrace(): List<V>? {
-            require(this::neighborsOf.isInitialized)
             require(this::target.isInitialized, { "In order to build a trace a target predicate is required." })
             val parents: MutableMap<V, V?> = mutableMapOf()
             starts.forEach { parents[it] = null }
             val addWithNeighbor: (V) -> Iterable<V> = {
                 neighborsOf(it).onEach { n -> parents[n] = it }
             }
-            require(this::neighborsOf.isInitialized)
             val target = genericSearch(
                 this.starts,
                 neighbours = addWithNeighbor,
@@ -60,7 +91,6 @@ object Search {
         }
 
         private fun start(addTo: Deque<V>.(V) -> Unit): V? {
-            require(this::neighborsOf.isInitialized)
             if (!this::target.isInitialized) {
                 target = { false }
             }
@@ -122,4 +152,9 @@ object Search {
         path.reverse()
         return path
     }
+
+    fun <V> SearchBuilder<Stepped<V>>.maxSteps(n: Int) =
+        mapNeighbors { (_, step), ns -> if (step >= n) emptyList() else ns }
+
+
 }
